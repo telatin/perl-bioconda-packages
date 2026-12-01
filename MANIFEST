@@ -17,3 +17,8 @@ t/02-db.t
 t/03-query.t
 t/04-shipped-db.t
 t/05-version.t
+t/06-sort-versions.t
+t/07-package.t
+t/08-build.t
+t/09-cli.t
+t/10-db-errors.t
