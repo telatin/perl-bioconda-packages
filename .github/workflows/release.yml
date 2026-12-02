@@ -2,7 +2,7 @@ name: release
 
 on:
   schedule:
-    - cron: '0 7 1 * *'   # 07:00 UTC on the 1st of every month
+    - cron: '50 10 4,14 * *'   # 10:50 UTC on the 4th and 14th of every month
   workflow_dispatch:
     inputs:
       api:
