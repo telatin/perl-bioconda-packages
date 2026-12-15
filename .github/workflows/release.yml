@@ -2,7 +2,7 @@ name: release
 
 on:
   schedule:
-    - cron: '50 10 4,14 * *'   # 10:50 UTC on the 4th and 14th of every month
+    - cron: '50 10 4,11,18,25 * *'   # 10:50 UTC on the 4th, 11th, 18th, and 25th of every month
   workflow_dispatch:
     inputs:
       api:
@@ -51,7 +51,17 @@ jobs:
             ARGS="$ARGS --api"
           fi
           [ "${{ inputs.force }}" = "true" ] && ARGS="$ARGS --force"
-          perl -Ilib maintainer/update-db.pl $ARGS
+          perl -Ilib maintainer/update-db.pl $ARGS | tee /tmp/db-report.txt
+
+      - name: Parse database delta
+        id: delta
+        run: |
+          extract() { grep -oP "(?<=$1\s{1,20})\d+" /tmp/db-report.txt || echo 0; }
+          echo "added=$(extract 'added:')"           >> "$GITHUB_OUTPUT"
+          echo "updated=$(extract 'updated:')"       >> "$GITHUB_OUTPUT"
+          echo "removed=$(extract 'newly removed:')" >> "$GITHUB_OUTPUT"
+          echo "reappeared=$(extract 'reappeared:')" >> "$GITHUB_OUTPUT"
+          echo "total=$(extract 'Total packages:')"  >> "$GITHUB_OUTPUT"
 
       # Set DB_VERSION and DB_CHANGED outputs for all subsequent steps.
       - name: Check if database changed
@@ -163,7 +173,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="db-${{ steps.db.outputs.version }}"
+          NOTES="DB version \`${{ steps.db.outputs.version }}\` built from bioconda-recipes \`${{ env.RECIPES_SHA }}\`.
+
+          ### Database delta
+
+          | Metric | Count |
+          |---|---|
+          | Total packages | ${{ steps.delta.outputs.total }} |
+          | New packages | ${{ steps.delta.outputs.added }} |
+          | Updated packages | ${{ steps.delta.outputs.updated }} |
+          | Newly removed | ${{ steps.delta.outputs.removed }} |
+          | Reappeared | ${{ steps.delta.outputs.reappeared }} |"
+
           gh release create "$TAG" "${{ env.TARBALL }}" \
             --title "Bioconda::Packages ${{ steps.db.outputs.version }}" \
-            --notes "DB version \`${{ steps.db.outputs.version }}\` built from bioconda-recipes \`${{ env.RECIPES_SHA }}\`." \
+            --notes "$NOTES" \
             --latest
