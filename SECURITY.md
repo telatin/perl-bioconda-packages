@@ -15,7 +15,7 @@ Please report suspected vulnerabilities **privately** — do not open a public
 issue, pull request, or discussion for an unfixed security problem.
 
 - **Preferred:** open a private advisory via GitHub Security Advisories at
-  <https://github.com/telatin/bioconda-packages/security/advisories/new>.
+  <https://github.com/telatin/perl-bioconda-packages/security/advisories/new>.
 - **Alternative:** email the maintainer, Andrea Telatin, at
   <andrea.telatin@quadram.ac.uk> with `SECURITY` in the subject line.
 
