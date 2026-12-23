@@ -242,10 +242,22 @@ my $bn = parse_string($bad_name);
 ok(grep({ /name/ } @{ $bn->{warnings} }), 'warning for unresolved Jinja in name');
 
 # -------------------------------------------------------------------------
-# parse_file(): reads from a real temporary file
+# parse_file(): skip when :encoding(UTF-8) PerlIO layer is unavailable
+# (can happen when a cross-architecture Encode.bundle is first in @INC)
 # -------------------------------------------------------------------------
-{
-    my ($fh, $fname) = tempfile(SUFFIX => '.yaml', UNLINK => 1);
+my $encoding_ok = do {
+    local $@;
+    open(my $fh, '<:encoding(UTF-8)', $^O eq 'MSWin32' ? 'NUL' : '/dev/null')
+        or 0;
+};
+
+SKIP: {
+    skip 'encoding(UTF-8) PerlIO layer not available on this system', 3
+        unless $encoding_ok;
+
+    my $dir = tempdir(CLEANUP => 1);
+    my $fname = File::Spec->catfile($dir, 'recipe.yaml');
+    open my $fh, '>', $fname or die "write $fname: $!";
     print $fh <<'YAML';
 package:
   name: fromfile
@@ -261,9 +273,7 @@ YAML
     is($pf->{license}, 'BSD',      'parse_file: license');
 }
 
-# -------------------------------------------------------------------------
-# parse_file(): dies on nonexistent file
-# -------------------------------------------------------------------------
+# parse_file() always dies on a missing file — encoding layer state irrelevant
 eval { parse_file('/nonexistent/path/to/meta.yaml') };
 like($@, qr/Cannot read recipe/, 'parse_file dies on missing file');
 

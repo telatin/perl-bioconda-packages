@@ -139,7 +139,7 @@ is_deeply(\@none, [], 'reverse_dependencies with no matches returns empty list')
 
 # Case-insensitive dependency lookup
 my @ci = $bp->reverse_dependencies('ZLIB', kind => 'all');
-is_deeply(\@ci, ['multiqc','samtools'], 'rdeps case-insensitive dep name');
+is_deeply(\@ci, ['bwa-mem2','multiqc','samtools'], 'rdeps case-insensitive dep name');
 
 # kind => 'build'
 my @build_deps = $bp->reverse_dependencies('zlib', kind => 'build');
